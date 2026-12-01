@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en" data-accent="ochre">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="/fonts/xallace-type.css">
+  <link rel="stylesheet" href="/design/xallace-ui.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Topology Optimization &amp; DfM Lab · SIMP FEA, DfAM &amp; Casting</title>
+  <meta name="description" content="Interactive Q4 plane-stress FEA and SIMP topology optimization lab with live 45-degree additive overhang, single-pull and split-mold casting constraints, marching-squares CAD exports, and hybrid CNC workflow comparison." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2218%22 fill=%22%23111722%22/><path d=%22M18 78 L18 22 L82 62 L52 78 Z%22 fill=%22none%22 stroke=%22%23ed864b%22 stroke-width=%227%22 stroke-linejoin=%22round%22/><line x1=%2218%22 y1=%2250%22 x2=%2264%22 y2=%2268%22 stroke=%22%23ed864b%22 stroke-width=%226%22/></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="header-left">
+        <a href="https://xallace.github.io/#simulations" class="pill-btn back-chip" title="Back to the portfolio">← Portfolio</a>
+        <div class="brand-badge" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <path d="M4 19 L4 5 L20 14 L12 19 Z"/>
+            <line x1="4" y1="12" x2="15" y2="16"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Topology Optimization &amp; DfM Lab <span class="sub-tag">SIMP FEA · DfAM &amp; CASTING</span></h1>
+          <p class="source-ref">Bilinear Q4 Plane-Stress FEA · SIMP Optimality Criteria · Overhang &amp; Mold-Pull Constraints</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <nav class="main-tabs" role="tablist" aria-label="Workspace views">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-view="optimizer">1 · Live Optimizer</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-view="matrix">2 · DfM 4-Way Matrix</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-view="hybrid">3 · CNC Hybrid Workflow</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-view="notes">4 · SIMP &amp; FEA Notes</button>
+        </nav>
+        <button type="button" class="pill-btn accent" id="btn-tour">▶ Guided Tour</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Guided Tour Banner -->
+      <aside class="tour-banner hidden" id="tour-banner" aria-live="polite">
+        <div class="tour-copy">
+          <span class="chip info" id="tour-step-chip">STEP 1 / 4</span>
+          <strong class="tour-title" id="tour-title">SIMP Minimum-Compliance Load Path</strong>
+          <p class="tour-body" id="tour-body"></p>
+        </div>
+        <div class="tour-actions">
+          <button type="button" class="pill-btn" id="tour-prev">← Prev</button>
+          <button type="button" class="pill-btn solid" id="tour-next">Next →</button>
+          <button type="button" class="pill-btn" id="tour-close" aria-label="Close guided tour">✕</button>
+        </div>
+      </aside>
+
+      <!-- 1 · LIVE OPTIMIZER -->
+      <section class="view active" id="view-optimizer">
+        <div class="split-layout">
+          <div class="stage-col">
+            <div class="verdict-strip">
+              <div class="verdict-cell info" id="v-compliance">
+                <span class="v-kicker">COMPLIANCE C / C_SOLID</span>
+                <div class="v-value">—</div>
+                <span class="v-sub">Initializing FEA...</span>
+              </div>
+              <div class="verdict-cell pass" id="v-mass">
+                <span class="v-kicker">MASS REDUCTION</span>
+                <div class="v-value">—</div>
+                <span class="v-sub">Target Vf</span>
+              </div>
+              <div class="verdict-cell info" id="v-dfm">
+                <span class="v-kicker">DFM AUDIT VERDICT</span>
+                <div class="v-value">—</div>
+                <span class="v-sub">Evaluating constraints...</span>
+              </div>
+            </div>
+
+            <div class="plate-card">
+              <div class="plate-card-head">
+                <span class="plate-fig-label" id="fig-main-label">FIG. 1A · SIMP DENSITY FIELD &amp; ρ = 0.5 CAD ISOLINE</span>
+                <div class="plate-head-controls">
+                  <span class="chip info" id="chip-mesh">36 × 18 Q4</span>
+                  <span class="plate-fig-note" id="fig-dims">180 × 90 × 20 mm</span>
+                </div>
+              </div>
+              <canvas class="plate-canvas plate-canvas-main" id="cv-main" aria-label="Live topology optimization density field canvas"></canvas>
+              <div class="kbd-bar">
+                <div class="kbd-group">
+                  <span class="kbd-item"><kbd>Space</kbd> Play / Pause</span>
+                  <span class="kbd-item"><kbd>N</kbd> Step</span>
+                  <span class="kbd-item"><kbd>R</kbd> Reset</span>
+                  <span class="kbd-item"><kbd>E</kbd> Strain Energy</span>
+                </div>
+                <span class="kbd-status" id="solver-status">iter 0 · Δx 0.000</span>
+              </div>
+            </div>
+
+            <div class="plate-card">
+              <div class="plate-card-head">
+                <span class="plate-fig-label">FIG. 1B · COMPLIANCE &amp; GRAY-FRACTION CONVERGENCE</span>
+                <span class="plate-fig-note">Accent: C / C_solid · Info: Gray index M_nd (%)</span>
+              </div>
+              <canvas class="plate-canvas plate-canvas-chart" id="cv-chart" aria-label="Compliance and gray-fraction convergence history chart"></canvas>
+            </div>
+          </div>
+
+          <aside class="control-col">
+            <div class="panel-card">
+              <div class="control-section">
+                <div class="section-label">Load-Case Preset</div>
+                <div class="preset-grid" id="preset-grid">
+                  <button type="button" class="preset-btn active" data-preset="cantilever">Mounting Bracket</button>
+                  <button type="button" class="preset-btn" data-preset="mbb">Half MBB Beam</button>
+                  <button type="button" class="preset-btn" data-preset="lbracket">L-Bracket</button>
+                  <button type="button" class="preset-btn" data-preset="arch">Portal Arch</button>
+                </div>
+                <p class="slider-note" id="preset-desc"></p>
+              </div>
+
+              <div class="control-section">
+                <div class="section-label">DfM Constraint Mode</div>
+                <div class="preset-grid" id="mode-grid">
+                  <button type="button" class="preset-btn active" data-mode="unconstrained">Unconstrained</button>
+                  <button type="button" class="preset-btn" data-mode="dfam_overhang">DfAM 45° Overhang</button>
+                  <button type="button" class="preset-btn" data-mode="cast_single">Single-Pull Cast</button>
+                  <button type="button" class="preset-btn" data-mode="cast_split">Split-Mold Cast</button>
+                  <button type="button" class="preset-btn" data-mode="extrude_sym">Y-Symmetric Rib</button>
+                </div>
+                <p class="slider-note" id="mode-desc"></p>
+              </div>
+
+              <div class="control-section">
+                <div class="section-label">Optimizer Controls</div>
+                <div class="action-row">
+                  <button type="button" class="pill-btn solid" id="btn-play">▶ Run</button>
+                  <button type="button" class="pill-btn" id="btn-step">+1 Step</button>
+                  <button type="button" class="pill-btn accent" id="btn-run25">Run 25×</button>
+                  <button type="button" class="pill-btn" id="btn-reset">Reset</button>
+                </div>
+              </div>
+
+              <div class="control-section">
+                <div class="section-label">SIMP Parameters</div>
+                <div class="slider-item">
+                  <div class="slider-head"><span>Volume Fraction V_f</span><strong id="o-vf">0.42</strong></div>
+                  <input type="range" id="in-vf" min="0.25" max="0.65" step="0.01" value="0.42" aria-label="Target volume fraction" />
+                </div>
+                <div class="slider-item">
+                  <div class="slider-head"><span>SIMP Penalty p</span><strong id="o-penal">3.0</strong></div>
+                  <input type="range" id="in-penal" min="1.0" max="4.0" step="0.1" value="3.0" aria-label="SIMP penalization exponent" />
+                </div>
+                <div class="slider-item">
+                  <div class="slider-head"><span>Filter Radius r_min</span><strong id="o-rmin">1.6 el</strong></div>
+                  <input type="range" id="in-rmin" min="1.2" max="3.0" step="0.1" value="1.6" aria-label="Sensitivity filter radius in elements" />
+                </div>
+                <div class="check-stack">
+                  <label class="inline-check"><input type="checkbox" id="opt-keepouts" checked /> Preserve CNC Keep-Out Pads</label>
+                  <label class="inline-check"><input type="checkbox" id="opt-energy" /> Strain Energy Overlay</label>
+                  <label class="inline-check"><input type="checkbox" id="opt-isoline" checked /> Smooth ρ = 0.5 Isoline</label>
+                </div>
+              </div>
+
+              <div class="control-section">
+                <div class="section-label">DfM Manufacturability Audit</div>
+                <div class="table-scroll">
+                  <table class="spec-table" id="tbl-audit"></table>
+                </div>
+              </div>
+
+              <div class="control-section">
+                <div class="section-label">CAD &amp; Print Export</div>
+                <div class="action-row">
+                  <button type="button" class="pill-btn" id="btn-export-svg">Export SVG (ISO 128)</button>
+                  <button type="button" class="pill-btn" id="btn-export-dxf">Export DXF (R12 mm)</button>
+                </div>
+                <p class="slider-note">Print SVG uses monochrome ink on white paper; DXF writes scaled mm LINE entities on ENVELOPE and CONTOUR layers.</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 2 · DFM 4-WAY MATRIX -->
+      <section class="view" id="view-matrix">
+        <div class="panel-card matrix-toolbar">
+          <div class="matrix-toolbar-left">
+            <div class="section-label">4-Way Manufacturing Constraint Benchmark</div>
+            <p class="slider-note" id="matrix-summary">Comparing Unconstrained SIMP, DfAM 45° Overhang, Single-Pull Cast, and Split-Mold Cast at identical volume fraction.</p>
+          </div>
+          <div class="matrix-toolbar-right">
+            <div class="preset-grid" id="matrix-preset-grid">
+              <button type="button" class="preset-btn active" data-mpreset="cantilever">Mounting Bracket</button>
+              <button type="button" class="preset-btn" data-mpreset="mbb">Half MBB Beam</button>
+              <button type="button" class="preset-btn" data-mpreset="lbracket">L-Bracket</button>
+              <button type="button" class="preset-btn" data-mpreset="arch">Portal Arch</button>
+            </div>
+            <button type="button" class="pill-btn accent" id="btn-matrix-run">Recompute 4-Way Matrix</button>
+          </div>
+        </div>
+
+        <div class="matrix-grid">
+          <div class="plate-card">
+            <div class="plate-card-head">
+              <span class="plate-fig-label">FIG. 2A · UNCONSTRAINED SIMP</span>
+              <span class="chip info" id="mchip-unconstrained">BASELINE</span>
+            </div>
+            <canvas class="plate-canvas plate-canvas-matrix" id="cv-m-unconstrained" aria-label="Unconstrained SIMP result"></canvas>
+          </div>
+          <div class="plate-card">
+            <div class="plate-card-head">
+              <span class="plate-fig-label">FIG. 2B · DFAM 45° OVERHANG</span>
+              <span class="chip ok" id="mchip-dfam_overhang">PASS</span>
+            </div>
+            <canvas class="plate-canvas plate-canvas-matrix" id="cv-m-dfam_overhang" aria-label="DfAM 45-degree overhang result"></canvas>
+          </div>
+          <div class="plate-card">
+            <div class="plate-card-head">
+              <span class="plate-fig-label">FIG. 2C · SINGLE-PULL CAST (+Y DRAW)</span>
+              <span class="chip ok" id="mchip-cast_single">PASS</span>
+            </div>
+            <canvas class="plate-canvas plate-canvas-matrix" id="cv-m-cast_single" aria-label="Single-pull casting result"></canvas>
+          </div>
+          <div class="plate-card">
+            <div class="plate-card-head">
+              <span class="plate-fig-label">FIG. 2D · SPLIT-MOLD CAST (MID PARTING)</span>
+              <span class="chip ok" id="mchip-cast_split">PASS</span>
+            </div>
+            <canvas class="plate-canvas plate-canvas-matrix" id="cv-m-cast_split" aria-label="Split-mold casting result"></canvas>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="section-label">Stiffness Tax (+% ΔC vs Unconstrained) &amp; Manufacturability Audit</div>
+          <div class="table-scroll">
+            <table class="spec-table matrix-table" id="tbl-matrix"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 · CNC HYBRID WORKFLOW -->
+      <section class="view" id="view-hybrid">
+        <div class="plate-card">
+          <div class="plate-card-head">
+            <span class="plate-fig-label">FIG. 3 · HYBRID ADDITIVE / CASTING + FINISH CNC DATUM PIPELINE</span>
+            <span class="plate-fig-note" id="hybrid-stage-note">Datum A clamping plane · +1.5 mm finish stock · H7 precision bores</span>
+          </div>
+          <canvas class="plate-canvas plate-canvas-hybrid" id="cv-hybrid" aria-label="Three-stage hybrid CNC datum workflow diagram"></canvas>
+        </div>
+
+        <div class="hybrid-grid">
+          <div class="panel-card">
+            <div class="section-label">Blank &amp; Material Economics</div>
+            <p class="plate-prose">Topology optimization removes 40–65% of envelope mass. Machining that shape from solid bar stock multiplies chip waste (high buy-to-fly ratio), whereas near-net casting or self-supporting DfAM limits CNC work to functional datum pads and H7 bores.</p>
+            <div class="slider-item">
+              <div class="slider-head"><span>Solid Envelope Billet Mass</span><strong id="o-billet">1.20 kg</strong></div>
+              <input type="range" id="in-billet" min="0.4" max="12.0" step="0.1" value="1.2" aria-label="Solid billet mass in kilograms" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span>Mass Reduction (from Live Optimizer)</span><strong id="o-hsaved">58.0%</strong></div>
+              <input type="range" id="in-hsaved" min="25" max="75" step="1" value="58" aria-label="Mass reduction percentage" />
+            </div>
+            <div class="issue-stack" id="hybrid-callouts"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="section-label">Buy-to-Fly Ratio &amp; Relative Material Waste</div>
+            <div class="table-scroll">
+              <table class="spec-table matrix-table" id="tbl-hybrid"></table>
+            </div>
+            <div class="btf-bars" id="btf-bars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 · SIMP & FEA NOTES -->
+      <section class="view" id="view-notes">
+        <article class="panel-card notes-sheet">
+          <h2 class="plate-heading large">Bilinear Q4 Plane-Stress FEA, SIMP &amp; Embedded DfM Projections</h2>
+          <p class="plate-prose">
+            Every optimization step solves a 2D linear-elastic plane-stress boundary-value problem on a structured grid of unit-square bilinear four-node (Q4) elements, updates element densities via Optimality Criteria (OC), and embeds manufacturing projections directly inside the volume-conserving Lagrange multiplier bisection.
+          </p>
+
+          <h3 class="plate-subhead">1 · Bilinear Q4 Element Stiffness &amp; Solver</h3>
+          <p class="plate-prose">
+            For isotropic plane stress (Poisson ratio <code>ν = 0.30</code>, unit thickness), exact Gauss integration of <code>K_0 = ∬ B^T D B dΩ</code> yields Sigmund's closed-form symmetric 8×8 stiffness matrix scaled by <code>E_0 / (1 − ν²)</code>. The global equilibrium <code>K(x) u = F</code> is solved with a matrix-free element-by-element Jacobi-preconditioned Conjugate Gradient (PCG) solver warm-started from the previous displacement field, backed by exact banded Cholesky factorization when high solid-to-void contrast stiffens the system.
+          </p>
+
+          <h3 class="plate-subhead">2 · SIMP Interpolation &amp; Sensitivity Filter</h3>
+          <ul class="plate-list">
+            <li><strong>Material law:</strong> Solid Isotropic Material with Penalization assigns element Young's modulus <code>E(x_e) = E_min + x_e^p (E_0 − E_min)</code> with <code>E_min = 10⁻⁹ E_0</code> and penalization <code>p ∈ [1.0, 4.0]</code> (standard <code>p = 3.0</code>) to drive intermediate gray densities toward 0/1 designs.</li>
+            <li><strong>Compliance &amp; gradient:</strong> Total structural compliance <code>C = F^T u = Σ E(x_e) u_e^T K_0 u_e</code> has strictly negative element sensitivity <code>∂C/∂x_e = −p x_e^(p−1) (E_0 − E_min) u_e^T K_0 u_e</code>.</li>
+            <li><strong>Mesh-independency filter:</strong> Convolution with linear cone weights <code>H_ef = max(0, r_min − dist(e, f))</code> suppresses checkerboard patterns and enforces a minimum structural member length scale controlled by <code>r_min</code>.</li>
+          </ul>
+
+          <h3 class="plate-subhead" style="margin-top:14px">3 · Embedded DfM Projections &amp; Exact Volume Conservation</h3>
+          <ul class="plate-list">
+            <li><strong>DfAM 45° Overhang Filter:</strong> Bottom-up layer sweep enforces <code>x[i, j] ≤ max(x[i−1, j+1], x[i, j+1], x[i+1, j+1])</code> from the build plate upward, paired with multi-pass 2D support-cone sensitivity relaxation so every solid voxel rests on a ≥45° load-bearing strut (zero overhang violations).</li>
+            <li><strong>Single-Pull &amp; Split-Mold Casting:</strong> Column monotonicity along the mold draw direction (<code>x[i, j] ≤ x[i, j+1]</code> for single-pull +Y opening; unimodal peak at the mid-height parting plane for split-mold) paired with Pool Adjacent Violators Algorithm (PAVA) isotonic sensitivity pooling guarantees zero draft undercuts and zero trapped internal cavities.</li>
+            <li><strong>Volume-preserving bisection:</strong> Because every projection operator is order-preserving (monotone in candidate density), running <code>projectDfM(x_cand)</code> inside the OC Lagrange multiplier bisection satisfies <code>|mean(x) − V_f| &lt; 10⁻³</code> on every iteration.</li>
+            <li><strong>Hybrid CAD Handoff:</strong> Marching-squares extraction at <code>ρ = 0.5</code> generates watertight outlines flush with datum walls for ISO 128 monochrome SVG prints and millimeter-scaled AutoCAD R12 DXF exports.</li>
+          </ul>
+
+          <div class="sources-footer-box" style="margin-top:16px">
+            <strong>Primary references:</strong>
+            O. Sigmund (2001), <em>A 99 line topology optimization code written in Matlab</em>, Structural and Multidisciplinary Optimization 21, 120–127 ·
+            M. P. Bendsøe &amp; O. Sigmund (2003), <em>Topology Optimization: Theory, Methods and Applications</em>, Springer ·
+            M. Langelaar (2016), <em>An additive manufacturing filter for topology optimization of print-ready designs</em>, Struct. Multidisc. Optim. 55, 871–883 ·
+            B. Klein (2005), <em>FEM: Grundlagen und Anwendungen der Finite-Element-Methode</em> ·
+            G. P. Nikishkov (2006), <em>Introduction to the Finite Element Method</em>.
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Model checks: <code>node tests/verify.mjs</code> — tests the app's own formulas, not conformity with the standard</span>
+      <span>Topology Optimization &amp; DfM Lab · <a href="https://xallace.github.io" target="_blank" rel="noopener noreferrer">xallace.github.io</a></span>
+    </footer>
+  </div>
+
+  <script src="model.js"></script>
+  <script src="app.js"></script>
+  <script src="/fonts/xallace-type.js" defer></script>
+</body>
+</html>
